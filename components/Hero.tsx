@@ -18,7 +18,7 @@ interface HeroImage {
 }
 
 const DEFAULT_FALLBACK_IMAGES: HeroImage[] = [
-  { _id: "fallback-1", url: "/hero-stretch-ceiling.jpg", title: "Luxury Translucent Stretch Ceiling", location: "India" },
+  { _id: "fallback-1", url: "/hero-stretch-ceiling.webp", title: "Luxury Translucent Stretch Ceiling", location: "India" },
   { _id: "fallback-2", url: "/heroimage.webp", title: "Modern Backlit Tension Membrane", location: "India" },
 ];
 
@@ -129,10 +129,10 @@ export default function Hero() {
             <div className="flex flex-wrap items-center gap-4 mb-10">
               <Link
                 href="/contact"
-                onClick={() => trackCtaClick("Commission Site Survey", "Hero", "/contact")}
+                onClick={() => trackCtaClick("Book Site Survey", "Hero", "/contact")}
                 className="px-6 sm:px-7 py-3.5 bg-gradient-to-r from-[#6A2C91] to-[#A62681] hover:from-[#7B2CBF] hover:to-[#B52C94] text-white text-xs uppercase tracking-[0.18em] font-semibold transition-all flex items-center gap-2.5 shadow-[0_0_24px_rgba(166,38,129,0.35)] hover:shadow-[0_0_32px_rgba(157,78,221,0.5)] rounded-xs"
               >
-                <span>Commission Site Survey</span>
+                <span>Book Site Survey</span>
                 <ArrowUpRight className="w-4 h-4" />
               </Link>
               <a

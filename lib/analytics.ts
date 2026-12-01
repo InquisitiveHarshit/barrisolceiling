@@ -19,6 +19,8 @@ declare global {
 
 export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_ID || "G-F8JDH2R0ML";
 export const GOOGLE_ADS_ID = process.env.NEXT_PUBLIC_GADS_ID || "AW-18383636220";
+export const GOOGLE_ADS_CONVERSION_LABEL = "xOiGCLiV4r8dEPyNgL5E";
+export const GOOGLE_ADS_CONVERSION_SEND_TO = `${GOOGLE_ADS_ID}/${GOOGLE_ADS_CONVERSION_LABEL}`;
 
 /**
  * 1. Centralized Event Definitions Array
@@ -159,7 +161,7 @@ class AnalyticsManager {
    */
   private getGtag(): (...args: any[]) => void {
     if (typeof window === "undefined") {
-      return () => {};
+      return () => { };
     }
 
     window.dataLayer = window.dataLayer || [];
@@ -219,19 +221,19 @@ class AnalyticsManager {
    * Conversion Event: Lead Submission (Fires both GA4 generate_lead and Google Ads conversion)
    */
   public trackLead({ formName, category = "Engagement", value, currency = "INR", ...extra }: LeadEventParams) {
-    // 1. GA4 recommended conversion event
+    // 1. GA4 recommended event (sent ONLY to GA4, NOT to Google Ads AW-)
     this.track("generate_lead", {
       event_category: category,
       event_label: formName,
       form_name: formName,
       ...(value !== undefined ? { value, currency } : {}),
-      send_to: [this.trackingId, GOOGLE_ADS_ID],
+      send_to: this.trackingId,
       ...extra,
     });
 
-    // 2. Google Ads conversion action event
+    // 2. Google Ads conversion action event (sent strictly to AW- with the exact conversion label)
     this.track("conversion", {
-      send_to: GOOGLE_ADS_ID,
+      send_to: GOOGLE_ADS_CONVERSION_SEND_TO,
       event_category: "Leads",
       event_label: formName,
       ...(value !== undefined ? { value, currency } : {}),

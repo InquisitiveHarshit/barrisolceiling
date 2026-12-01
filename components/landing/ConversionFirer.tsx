@@ -12,7 +12,12 @@ import { analytics } from "@/lib/analytics";
  */
 export default function ConversionFirer() {
   useEffect(() => {
-    analytics.trackLead({ formName: "landing_page_hero_form" });
+    // Deduplication Guard: Only fire if not already fired in this browser session
+    const hasFired = sessionStorage.getItem("lead_conversion_fired");
+    if (!hasFired) {
+      analytics.trackLead({ formName: "landing_page_hero_form" });
+      sessionStorage.setItem("lead_conversion_fired", "true");
+    }
   }, []);
 
   return null;
