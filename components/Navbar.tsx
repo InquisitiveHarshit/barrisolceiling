@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, ArrowUpRight, Phone } from "lucide-react";
+import { Menu, X, ArrowRight, Phone } from "lucide-react";
 import LeadModal from "./LeadModal";
 import { trackPhoneClick, trackCtaClick } from "@/lib/gtag";
 
@@ -48,19 +48,19 @@ export default function Navbar() {
             </div>
             <div className="hidden sm:flex flex-col">
               <span
-                className="text-lg sm:text-xl tracking-[0.18em] text-white font-medium uppercase leading-tight group-hover:text-[#A62681] transition-colors"
-                style={{ fontFamily: "Cinzel, serif" }}
+                className="text-lg sm:text-xl tracking-[0.06em] text-white font-medium uppercase leading-tight group-hover:text-[#A62681] transition-colors"
+                style={{ fontFamily: "Georgia, serif" }}
               >
                 Berrisol
               </span>
-              <span className="font-mono text-[9px] tracking-[0.3em] uppercase text-[#A62681] font-semibold">
+              <span className="font-mono text-[9px] tracking-[0.12em] uppercase text-[#A62681] font-semibold">
                 &amp; Illusion Decors
               </span>
             </div>
           </Link>
 
           {/* Desktop nav */}
-          <nav className="hidden lg:flex items-center gap-6 xl:gap-8 font-mono text-sm xl:text-base uppercase tracking-[0.15em] text-[#8E94A0]">
+          <nav className="hidden lg:flex items-center gap-6 xl:gap-8 font-mono text-xs xl:text-[13px] uppercase tracking-[0.12em] text-[#8E94A0]">
             {navLinks.map((item) => {
               const isActive = pathname === item.path;
               return (
@@ -85,17 +85,17 @@ export default function Navbar() {
               <Link
                 href="/contact"
                 onClick={() => trackCtaClick("Book Site Survey", "Navbar Desktop Header", "/contact")}
-                className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 bg-gradient-to-r from-[#6A2C91] to-[#A62681] hover:from-[#7B2CBF] hover:to-[#B52C94] text-white text-xs uppercase tracking-[0.15em] font-semibold transition-all shadow-[0_0_18px_rgba(166,38,129,0.4)] hover:shadow-[0_0_24px_rgba(157,78,221,0.6)] rounded-xs whitespace-nowrap"
+                className="group inline-flex items-center gap-2 px-5 min-h-10 bg-[#A62681] hover:bg-[#B52C94] text-white text-sm font-semibold tracking-wide rounded-md whitespace-nowrap transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                <span>Book Site Survey</span>
-                <ArrowUpRight className="w-4 h-4" />
+                <span>Book a site survey</span>
+                <ArrowRight className="w-4 h-4 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-[3px]" />
               </Link>
               <a
                 href="tel:+919540593079"
                 onClick={() => trackPhoneClick("Navbar Desktop Header")}
-                className="font-mono text-[10px] text-[#8E94A0] hover:text-[#A62681] transition-colors whitespace-nowrap"
+                className="font-mono text-[13px] font-medium text-white hover:text-[#E58BDD] transition-colors whitespace-nowrap"
               >
-                <span className="text-[#A62681] font-semibold">Direct:</span>{" "}
+                <span className="text-[#E58BDD] font-semibold">Direct:</span>{" "}
                 +91 9540593079
               </a>
             </div>
@@ -121,7 +121,7 @@ export default function Navbar() {
             transition={{ duration: 0.25 }}
             className="fixed inset-0 z-40 bg-[#0C0E12] pt-20 px-6 flex flex-col h-[100dvh] overflow-y-auto"
           >
-            <ul className="flex flex-col gap-5 font-mono text-lg uppercase tracking-widest text-[#8E94A0] mt-6">
+            <ul className="flex flex-col gap-5 font-mono text-base uppercase tracking-[0.14em] text-[#8E94A0] mt-6">
               {navLinks.map((item, i) => {
                 const isActive = pathname === item.path;
                 return (
@@ -159,17 +159,17 @@ export default function Navbar() {
                   setIsOpen(false);
                   trackCtaClick("Book Site Survey", "Navbar Mobile Drawer", "/contact");
                 }}
-                className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-[#6A2C91] to-[#A62681] text-white px-6 py-4 font-mono text-sm uppercase tracking-[0.15em] font-semibold shadow-[0_0_18px_rgba(166,38,129,0.4)] rounded-xs"
+                className="group w-full flex items-center justify-center gap-2 min-h-12 px-6 bg-[#A62681] hover:bg-[#B52C94] text-white text-sm font-semibold tracking-wide rounded-md transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                <span>Book Site Survey</span>
-                <ArrowUpRight className="w-5 h-5" />
+                <span>Book a site survey</span>
+                <ArrowRight className="w-[18px] h-[18px]" />
               </Link>
               <a
                 href="tel:+919540593079"
                 onClick={() => trackPhoneClick("Navbar Mobile Drawer")}
-                className="mt-3 flex items-center justify-center gap-1.5 font-mono text-xs text-[#8E94A0] hover:text-[#A62681] transition-colors"
+                className="mt-3 flex items-center justify-center gap-1.5 font-mono text-sm font-medium text-white hover:text-[#E58BDD] transition-colors"
               >
-                <span className="text-[#A62681]">Direct:</span>
+                <span className="text-[#E58BDD]">Direct:</span>
                 +91 9540593079
               </a>
             </motion.div>

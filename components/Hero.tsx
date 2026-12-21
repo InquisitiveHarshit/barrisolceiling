@@ -1,7 +1,8 @@
 "use client";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Phone, ChevronLeft, ChevronRight } from "lucide-react";
+import { createPortal } from "react-dom";
+import { ArrowRight, Phone } from "lucide-react";
 import { trackWhatsAppClick, trackCtaClick } from "@/lib/gtag";
 
 interface HeroImage {
@@ -9,266 +10,389 @@ interface HeroImage {
   url: string;
   title?: string;
   location?: string;
-  material?: string;
-  materialSpec?: string;
-  lightingCCT?: string;
-  lightingDimming?: string;
-  photometrics?: string;
-  warranty?: string;
 }
 
 const DEFAULT_FALLBACK_IMAGES: HeroImage[] = [
-  { _id: "fallback-1", url: "/hero-stretch-ceiling.webp", title: "Luxury Translucent Stretch Ceiling", location: "India" },
-  { _id: "fallback-2", url: "/heroimage.webp", title: "Modern Backlit Tension Membrane", location: "India" },
+  { _id: "fallback-1", url: "/hero-stretch-ceiling.webp", title: "Luxury translucent stretch ceiling", location: "India" },
+  { _id: "fallback-2", url: "/heroimage.webp", title: "Modern backlit tension membrane", location: "India" },
 ];
 
-function HeroSkeleton() {
+/* Ask Cloudinary for a right-sized, modern-format copy instead of the original upload. */
+function sized(url: string, width: number) {
+  if (!url.includes("res.cloudinary.com") || !url.includes("/upload/") || /\/upload\/[^/]*(w_|f_auto)/.test(url)) return url;
+  return url.replace("/upload/", `/upload/f_auto,q_auto,w_${width}/`);
+}
+
+const TILE = 560;
+const GAP = 16;
+const SPEED_DESKTOP = 50; // px per second, constant, independent of how many images there are
+const SPEED_MOBILE = 14; // phones show a narrower strip, so the same speed reads slower there
+
+/* Entrance timing per element: lead first, support overlapping behind it. */
+const enter = (delay: number, duration: number, rise: number): CSSProperties =>
+  ({ "--d": `${delay}ms`, "--t": `${duration}ms`, "--y": `${rise}px` }) as CSSProperties;
+
+const captionOf = (im: HeroImage) => [im.title, im.location].filter(Boolean).join(" · ");
+
+/* ── Draggable, auto-scrolling strip with a click-to-open lightbox ── */
+function ProjectStrip({ images }: { images: HeroImage[] }) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const st = useRef({ pos: 0, vel: 0, dragging: false, captured: false, hover: false, moved: 0, lastX: 0, lastT: 0, startX: 0, startPos: 0 });
+  const [open, setOpen] = useState<number | null>(null);
+  const [closing, setClosing] = useState(false);
+  const n = images.length;
+  const [hiReady, setHiReady] = useState<string | null>(null);
+
+  // Start downloading the large version early so the enlarged view opens instantly.
+  const warm = useCallback((idx: number) => {
+    const im = images[((idx % n) + n) % n];
+    if (!im) return;
+    const img = new window.Image();
+    img.decoding = "async";
+    img.src = sized(im.url, 1800);
+  }, [images, n]);
+
+  // Repeat short lists so one set is wider than the viewport, then double for a seamless loop.
+  const base = Array.from({ length: Math.max(1, Math.ceil(6 / n)) }, () => images).flat();
+  const strip = [...base, ...base];
+
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const el = track.current;
+    const box = viewport.current;
+    if (!el || !box) return;
+    let raf = 0;
+    let prev = performance.now();
+    let inView = true;
+    const frame = (now: number) => {
+      const dt = Math.min(now - prev, 50);
+      prev = now;
+      const half = (el.scrollWidth + GAP) / 2;
+      const s = st.current;
+      if (!s.dragging) {
+        if (Math.abs(s.vel) > 0.02) {
+          s.pos += s.vel * dt; // momentum after a drag
+          s.vel *= Math.pow(0.9, dt / 16);
+        } else if (!s.hover && !reduce && open === null) {
+          s.pos += ((window.innerWidth < 640 ? SPEED_MOBILE : SPEED_DESKTOP) * dt) / 1000;
+        }
+      }
+      s.pos = ((s.pos % half) + half) % half;
+      el.style.transform = `translate3d(${-s.pos}px,0,0)`;
+      raf = requestAnimationFrame(frame);
+    };
+    // Run only while the strip is on screen and the tab is visible: no work off-screen.
+    const sync = () => {
+      const run = inView && !document.hidden;
+      if (run && !raf) { prev = performance.now(); raf = requestAnimationFrame(frame); }
+      else if (!run && raf) { cancelAnimationFrame(raf); raf = 0; }
+    };
+    const io = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; sync(); }, { threshold: 0 });
+    io.observe(box);
+    document.addEventListener("visibilitychange", sync);
+    sync();
+    return () => { io.disconnect(); document.removeEventListener("visibilitychange", sync); cancelAnimationFrame(raf); };
+  }, [open]);
+
+  const down = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const s = st.current;
+    s.dragging = true; s.captured = false; s.moved = 0; s.vel = 0;
+    s.startX = s.lastX = e.clientX; s.lastT = performance.now(); s.startPos = s.pos;
+  };
+  const move = (e: React.PointerEvent) => {
+    const s = st.current;
+    if (!s.dragging) return;
+    const dx = e.clientX - s.startX;
+    s.moved = Math.max(s.moved, Math.abs(dx));
+    // Capture the pointer only once it is a real drag, so a plain click still reaches the tile.
+    if (!s.captured && s.moved > 6) { s.captured = true; viewport.current?.setPointerCapture(e.pointerId); }
+    const now = performance.now();
+    const dt = Math.max(now - s.lastT, 1);
+    s.pos = s.startPos - dx;
+    s.vel = 0.8 * s.vel + 0.2 * (-(e.clientX - s.lastX) / dt);
+    s.lastX = e.clientX; s.lastT = now;
+  };
+  const up = () => { st.current.dragging = false; };
+
+  const openAt = (k: number) => { if (st.current.moved < 6) { setClosing(false); setOpen(k % n); } };
+  const close = useCallback(() => {
+    setClosing(true);
+    setTimeout(() => { setOpen(null); setClosing(false); }, 160);
+  }, []);
+
+  useEffect(() => {
+    if (open === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+      else if (e.key === "ArrowRight") setOpen((o) => (o === null ? o : (o + 1) % n));
+      else if (e.key === "ArrowLeft") setOpen((o) => (o === null ? o : (o - 1 + n) % n));
+    };
+    document.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prevOverflow; };
+  }, [open, close, n]);
+
+  useEffect(() => {
+    if (open === null) return;
+    warm(open + 1);
+    warm(open - 1);
+  }, [open, warm]);
+
+  const current = open !== null ? images[open] : null;
+
   return (
-    <div className="relative border border-white/15 bg-[#111317] shadow-2xl rounded-xs animate-pulse">
-      <div className="p-2 sm:p-3 pb-0">
-        <div className="relative aspect-[4/3] w-full bg-[#1A1D26] rounded-xs flex items-center justify-center">
-          <div className="w-10 h-10 rounded-full border-2 border-white/10 border-t-[#A62681] animate-spin" />
+    <>
+      <div
+        ref={viewport}
+        className="hero-view"
+        role="group"
+        aria-label="Recent projects. Drag to browse, click an image to enlarge."
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
+        onPointerEnter={(e) => { if (e.pointerType === "mouse") st.current.hover = true; }}
+        onPointerLeave={() => { st.current.hover = false; }}
+        onFocus={() => { st.current.hover = true; }}
+        onBlur={() => { st.current.hover = false; }}
+      >
+        <div ref={track} className="hero-track">
+          {strip.map((im, k) => {
+            const isDuplicate = k >= base.length;
+            const cap = captionOf(im);
+            return (
+              <button
+                type="button"
+                className="hero-tile"
+                key={`${im._id}-${k}`}
+                aria-hidden={isDuplicate || undefined}
+                tabIndex={isDuplicate ? -1 : 0}
+                aria-label={`Open: ${cap || im.title || "project photo"}`}
+                onClick={() => openAt(k)}
+                onPointerEnter={() => warm(k)}
+                onFocus={() => warm(k)}
+                onPointerDown={() => warm(k)}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={sized(im.url, TILE * 2)}
+                  alt=""
+                  width={TILE}
+                  height={TILE * 0.625}
+                  decoding={k === 0 ? "sync" : "async"}
+                  draggable={false}
+                  loading={k < 2 ? "eager" : "lazy"}
+                  fetchPriority={k === 0 ? "high" : "auto"}
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+                {cap && <span className="hero-cap">{cap}</span>}
+              </button>
+            );
+          })}
         </div>
       </div>
-      <div className="border-t border-white/10 bg-[#0C0E12] p-4">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="h-10 bg-white/5 rounded-xs" />
-          <div className="h-10 bg-white/5 rounded-xs" />
-          <div className="h-10 bg-white/5 rounded-xs" />
-          <div className="h-10 bg-white/5 rounded-xs" />
-        </div>
-      </div>
-    </div>
+
+      {current &&
+        createPortal(
+          <div
+            className="hero-lb"
+            data-closing={closing ? "" : undefined}
+            role="dialog"
+            aria-modal="true"
+            aria-label={captionOf(current) || current.title || "Project photo"}
+            onClick={close}
+          >
+            <figure className="hero-lb-card" onClick={(e) => e.stopPropagation()}>
+              <div className="hero-lb-media">
+                {/* Instant: the copy the strip already downloaded. Sharp: the large version fades in over it. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={sized(current.url, TILE * 2)} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  key={current._id + (open ?? 0)}
+                  src={sized(current.url, 1800)}
+                  alt={current.title || "Stretch ceiling project"}
+                  decoding="async"
+                  onLoad={() => setHiReady(current._id + (open ?? 0))}
+                  className="absolute inset-0 w-full h-full object-cover"
+                  style={{ opacity: hiReady === current._id + (open ?? 0) ? 1 : 0, transition: "opacity 200ms ease-out" }}
+                />
+              </div>
+              <figcaption className="hero-lb-foot">
+                <span className="hero-lb-title">
+                  {current.title || "Stretch ceiling project"}
+                  {current.location && <span className="hero-lb-loc">{current.location}</span>}
+                </span>
+                <span className="hero-lb-count">{(open ?? 0) + 1} / {n}</span>
+              </figcaption>
+            </figure>
+            <button className="hero-ctl" style={{ top: 20, right: 20 }} aria-label="Close" onClick={(e) => { e.stopPropagation(); close(); }}>×</button>
+            {n > 1 && (
+              <>
+                <button className="hero-ctl" style={{ left: 20, top: "50%", marginTop: -22 }} aria-label="Previous" onClick={(e) => { e.stopPropagation(); setOpen(((open ?? 0) - 1 + n) % n); }}>‹</button>
+                <button className="hero-ctl" style={{ right: 20, top: "50%", marginTop: -22 }} aria-label="Next" onClick={(e) => { e.stopPropagation(); setOpen(((open ?? 0) + 1) % n); }}>›</button>
+              </>
+            )}
+          </div>,
+          document.body
+        )}
+    </>
   );
 }
 
-export default function Hero() {
-  const [images, setImages] = useState<HeroImage[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [current, setCurrent] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  /* ── Fetch hero-selected images from admin ── */
-  useEffect(() => {
-    fetch("/api/gallery/hero")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.success && d.images?.length > 0) {
-          setImages(d.images);
-        } else {
-          setImages(DEFAULT_FALLBACK_IMAGES);
-        }
-      })
-      .catch(() => {
-        setImages(DEFAULT_FALLBACK_IMAGES);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  }, []);
-
-  /* ── Auto-scroll every 4s, pause on hover ── */
-  useEffect(() => {
-    if (images.length <= 1) return;
-    if (!isHovered) {
-      timerRef.current = setInterval(() => {
-        setCurrent((c) => (c + 1) % images.length);
-      }, 4000);
-    }
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [images.length, isHovered]);
-
-  const prev = () => setCurrent((c) => (c - 1 + images.length) % images.length);
-  const next = () => setCurrent((c) => (c + 1) % images.length);
-
-  const img = images[current] ?? null;
+export default function Hero({ images: provided }: { images?: HeroImage[] }) {
+  const images = provided && provided.length > 0 ? provided : DEFAULT_FALLBACK_IMAGES;
 
   return (
     <section
       id="overview"
-      className="relative min-h-[92dvh] flex items-center bg-[#0C0E12] text-[#E2E2E6] overflow-hidden border-b border-white/10 pt-14 pb-10 lg:py-0"
+      className="relative bg-[#0C0E12] text-[#F3ECF8] overflow-hidden border-b border-white/10 pt-6 pb-8 sm:pt-8 sm:pb-12 lg:pt-10 lg:pb-14 flex flex-col justify-start"
     >
-      {/* Grid pattern */}
-      <div
-        className="absolute inset-0 pointer-events-none opacity-40"
-        style={{
-          backgroundImage: `
-            linear-gradient(to right, rgba(120,120,120,0.1) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(120,120,120,0.1) 1px, transparent 1px)
-          `,
-          backgroundSize: "48px 48px",
-        }}
-      />
+      <style>{`
+        @keyframes hero-rise { from { opacity: 0; transform: translateY(var(--y)); } to { opacity: 1; transform: none; } }
+        @keyframes hero-fade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes hero-bg { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes hero-pop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+        .hero-in { opacity: 0; animation: hero-rise var(--t) cubic-bezier(0.23, 1, 0.32, 1) var(--d) both; }
 
-      {/* Glow orbs */}
-      <div className="absolute top-1/4 -left-32 w-96 h-96 bg-[#7B2CBF]/20 rounded-full blur-[128px] pointer-events-none" />
-      <div className="absolute bottom-10 right-0 w-96 h-96 bg-[#A62681]/15 rounded-full blur-[128px] pointer-events-none" />
+        .hero-cta-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+        .hero-cta {
+          display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+          min-height: 48px; padding: 0 26px; border-radius: 6px; border: 1.5px solid transparent;
+          font-size: 14px; font-weight: 600; line-height: 1; letter-spacing: 0.02em; text-decoration: none; cursor: pointer;
+          transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+            color 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 130ms cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        .hero-cta:active { transform: scale(0.97); }
+        .hero-cta:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+        .hero-cta-primary { background: #A62681; color: #fff; }
+        .hero-cta-wa { background: transparent; border-color: #F2B84B; color: #F2B84B; }
+        .hero-cta-ico { transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+        @media (hover: hover) and (pointer: fine) {
+          .hero-cta-primary:hover { background: #B52C94; }
+          .hero-cta-primary:hover .hero-cta-ico { transform: translateX(3px); }
+          .hero-cta-wa:hover { background: #F2B84B; color: #1A1418; }
+        }
+        @media (max-width: 640px) {
+          .hero-cta-row { flex-wrap: nowrap; gap: 8px; }
+          .hero-cta { flex: 1 1 0; min-width: 0; padding: 0 10px; gap: 6px; font-size: 13px; white-space: nowrap; }
+          .hero-cta-ico { width: 15px; height: 15px; }
+        }
+        @media (max-width: 359px) { .hero-cta-primary .hero-cta-ico { display: none; } }
 
+        .hero-view {
+          overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+          -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+        }
+        .hero-view:active { cursor: grabbing; }
+        .hero-track { display: flex; gap: ${GAP}px; width: max-content; will-change: transform; }
+        .hero-tile {
+          position: relative; flex: none; width: min(${TILE}px, 78vw); aspect-ratio: 16 / 10; border-radius: 6px;
+          overflow: hidden; padding: 0; border: 0; background: #1B1226; cursor: inherit; display: block;
+        }
+        .hero-tile img { transition: transform 500ms cubic-bezier(0.23, 1, 0.32, 1); pointer-events: none; }
+        .hero-tile::after {
+          content: ""; position: absolute; inset: 0; border-radius: 6px; pointer-events: none;
+          box-shadow: inset 0 0 0 2px transparent; transition: box-shadow 200ms cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        .hero-tile:focus-visible::after { box-shadow: inset 0 0 0 2px #fff; }
+        @media (hover: hover) and (pointer: fine) {
+          .hero-tile:hover img { transform: scale(1.03); }
+          .hero-tile:hover::after { box-shadow: inset 0 0 0 2px #A818A0; }
+        }
+        .hero-cap {
+          position: absolute; left: 0; right: 0; bottom: 0; padding: 24px 12px 10px; font-size: 12px; text-align: left; color: #fff;
+          background: linear-gradient(to top, rgba(10, 5, 16, 0.8), transparent);
+        }
+
+        .hero-lb {
+          position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; padding: 72px 24px 24px;
+          background: rgba(8, 5, 12, 0.72); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2);
+          animation: hero-bg 200ms ease-out both;
+        }
+        .hero-lb[data-closing] { opacity: 0; transition: opacity 160ms ease-out; }
+        .hero-lb-card {
+          margin: 0; width: min(1000px, 100%, calc((100dvh - 190px) * 1.6)); border-radius: 12px; overflow: hidden;
+          background: #120A1C; border: 1px solid rgba(255, 255, 255, 0.12);
+          box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 24px 60px -12px rgba(0, 0, 0, 0.6);
+          animation: hero-pop 200ms cubic-bezier(0.23, 1, 0.32, 1) both;
+        }
+        .hero-lb[data-closing] .hero-lb-card { transform: scale(0.98); transition: transform 160ms ease-out; }
+        .hero-lb-media { position: relative; aspect-ratio: 16 / 10; background: #1B1226; }
+        .hero-lb-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; }
+        .hero-lb-title { color: #fff; font-size: 15px; font-weight: 600; line-height: 1.3; }
+        .hero-lb-loc { display: block; margin-top: 2px; color: #B4A8C2; font-size: 12px; font-weight: 400; }
+        .hero-lb-count { flex: none; color: #CDBFD9; font-size: 13px; font-variant-numeric: tabular-nums; }
+        .hero-ctl {
+          position: absolute; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 999px;
+          border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(12, 14, 18, 0.7); color: #fff; cursor: pointer; font-size: 20px; font-weight: 600;
+          transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        .hero-ctl:active { transform: scale(0.95); }
+        .hero-ctl:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+        @media (hover: hover) and (pointer: fine) { .hero-ctl:hover { background: rgba(12, 14, 18, 0.95); } }
+
+        @media (prefers-reduced-motion: reduce) {
+          .hero-in { animation: hero-fade 200ms ease-out both; }
+          .hero-cta, .hero-cta-ico { transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out; }
+          .hero-cta:active, .hero-cta-primary:hover .hero-cta-ico { transform: none; }
+          .hero-lb-card { animation: hero-bg 150ms ease-out both; }
+        }
+      `}</style>
+
+      {/* ── Copy ── */}
       <div className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
+        <div className="text-center max-w-3xl mx-auto mb-7 sm:mb-10">
+          <h1
+            className="hero-in text-4xl sm:text-5xl lg:text-6xl text-white font-normal leading-[1.08] tracking-tight mb-5 font-serif"
+            style={enter(0, 600, 16)}
+          >
+            Best Stretch Ceiling{" "}
+            <span className="text-[#F2B84B]">Manufacturer</span>{" "}
+            <span className="text-[#D9C7EE]">&amp; Installer in India</span>
+          </h1>
 
-          {/* ── LEFT: Copy ── */}
-          <div className="lg:col-span-6 flex flex-col justify-center">
-            {/* Badge */}
-            <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs text-[#E4B5FF] font-mono w-fit mb-6 backdrop-blur-md">
-              <span className="w-2 h-2 rounded-full bg-[#A62681] animate-pulse" />
-              <span>Architectural Tension Membrane Atelier • India</span>
-            </div>
+          <p
+            className="hero-in text-base sm:text-lg text-[#CDBFD9] leading-relaxed mb-7"
+            style={enter(80, 500, 10)}
+          >
+            PVC and fabric stretch ceilings for homes, offices and commercial
+            spaces in Delhi, Noida, Gurgaon and across India. Printed, 3D,
+            translucent and acoustic finishes, with built-in LED lighting.
+          </p>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl text-white font-normal leading-[1.1] tracking-tight mb-6 font-serif">
-              Stretch Ceiling Manufacturer &amp; Installer in India
-            </h1>
-
-            <p className="text-base sm:text-lg text-[#8E94A0] leading-relaxed max-w-xl font-light mb-8">
-              Crafting monolithic, shadowless light fields and acoustic stretch
-              membranes for luxury residences and commercial spaces across India.
-            </p>
-
-            {/* CTAs */}
-            <div className="flex flex-wrap items-center gap-4 mb-10">
+          <div className="hero-in" style={enter(140, 500, 8)}>
+            <div className="hero-cta-row">
               <Link
                 href="/contact"
                 onClick={() => trackCtaClick("Book Site Survey", "Hero", "/contact")}
-                className="px-6 sm:px-7 py-3.5 bg-gradient-to-r from-[#6A2C91] to-[#A62681] hover:from-[#7B2CBF] hover:to-[#B52C94] text-white text-xs uppercase tracking-[0.18em] font-semibold transition-all flex items-center gap-2.5 shadow-[0_0_24px_rgba(166,38,129,0.35)] hover:shadow-[0_0_32px_rgba(157,78,221,0.5)] rounded-xs"
+                className="hero-cta hero-cta-primary"
               >
-                <span>Book Site Survey</span>
-                <ArrowUpRight className="w-4 h-4" />
+                <span>Book a site survey</span>
+                <ArrowRight className="hero-cta-ico" size={18} />
               </Link>
               <a
                 href="https://wa.me/919540593079"
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => trackWhatsAppClick("Hero WhatsApp Inquiry")}
-                className="px-6 sm:px-7 py-3.5 border border-white/15 hover:border-[#9D4EDD] bg-white/[0.03] text-[#D8DCE3] hover:text-white text-xs uppercase tracking-[0.18em] font-mono transition-all flex items-center gap-2 rounded-xs"
+                className="hero-cta hero-cta-wa"
               >
-                <Phone className="w-3.5 h-3.5 text-[#9D4EDD]" />
-                <span>WhatsApp Inquiry</span>
+                <Phone size={16} />
+                <span>WhatsApp us</span>
               </a>
             </div>
-
-            {/* Metrics */}
-            <div className="grid grid-cols-3 gap-4 sm:gap-6 pt-6 border-t border-white/10 font-mono">
-              <div>
-                <div className="text-2xl sm:text-3xl text-white font-light">10+</div>
-                <div className="text-[10px] uppercase tracking-wider text-[#8E94A0] mt-1">Years Practice</div>
-              </div>
-              <div className="border-l border-white/10 pl-4 sm:pl-6">
-                <div className="text-2xl sm:text-3xl text-white font-light">1000+</div>
-                <div className="text-[10px] uppercase tracking-wider text-[#8E94A0] mt-1">Installations</div>
-              </div>
-              <div className="border-l border-white/10 pl-4 sm:pl-6">
-                <div className="text-2xl sm:text-3xl text-white font-light">100%</div>
-                <div className="text-[10px] uppercase tracking-wider text-[#8E94A0] mt-1">Flatness</div>
-              </div>
-            </div>
           </div>
-
-          {/* ── RIGHT: Auto-scroll carousel ── */}
-          <div className="lg:col-span-6">
-            {loading ? (
-              <HeroSkeleton />
-            ) : img && (
-              <div
-                className="relative border border-white/15 bg-[#111317] shadow-2xl rounded-xs"
-                onMouseEnter={() => setIsHovered(true)}
-                onMouseLeave={() => setIsHovered(false)}
-              >
-                {/* Image frame */}
-                <div className="p-2 sm:p-3 pb-0">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0C0E12] rounded-xs" style={{ width: "calc(100% - 0px)" }}>
-                    {images.map((im, i) => (
-                      <img
-                        key={im._id}
-                        src={im.url}
-                        alt={im.title || "Stretch ceiling project"}
-                        loading={i === 0 ? "eager" : "lazy"}
-                        fetchPriority={i === 0 ? "high" : "low"}
-                        className="absolute inset-0 w-full h-full object-cover transition-opacity duration-700 brightness-95"
-                        style={{ opacity: i === current ? 1 : 0, zIndex: i === current ? 1 : 0 }}
-                      />
-                    ))}
-
-                    {/* Image counter */}
-                    <div className="absolute top-4 left-4 z-10 bg-[#0C0E12]/80 backdrop-blur px-2.5 py-1 font-mono text-[10px] text-[#8E94A0] border border-white/10">
-                      {String(current + 1).padStart(2, "0")} / {String(images.length).padStart(2, "0")}
-                    </div>
-
-                    {/* Location tag */}
-                    {img.location && (
-                      <div className="absolute bottom-4 left-4 z-10 bg-[#0C0E12]/85 backdrop-blur border border-white/15 px-3 py-1.5 flex items-center gap-2 font-mono text-[10px] text-[#D8DCE3]">
-                        <span className="w-2 h-2 rounded-full bg-[#A62681] animate-ping" />
-                        <span>{img.location}</span>
-                      </div>
-                    )}
-
-                    {/* Prev / Next arrows — show only if >1 image */}
-                    {images.length > 1 && (
-                      <>
-                        <button
-                          onClick={prev}
-                          aria-label="Previous image"
-                          className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-[#0C0E12]/70 border border-white/15 hover:border-[#A62681] hover:bg-[#A62681]/20 transition-all backdrop-blur"
-                        >
-                          <ChevronLeft className="w-4 h-4 text-white" />
-                        </button>
-                        <button
-                          onClick={next}
-                          aria-label="Next image"
-                          className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-[#0C0E12]/70 border border-white/15 hover:border-[#A62681] hover:bg-[#A62681]/20 transition-all backdrop-blur"
-                        >
-                          <ChevronRight className="w-4 h-4 text-white" />
-                        </button>
-                      </>
-                    )}
-                  </div>{/* end image frame */}
-                </div>{/* end padding wrapper */}
-
-                {/* Dots + progress */}
-                {images.length > 1 && (
-                  <div className="flex items-center justify-between px-4 py-2.5 border-t border-white/[0.06]">
-                    <div className="flex items-center gap-2">
-                      {images.map((_, i) => (
-                        <button
-                          key={i}
-                          onClick={() => setCurrent(i)}
-                          aria-label={`Go to image ${i + 1}`}
-                          className="transition-all duration-500 rounded-full"
-                          style={{
-                            width: i === current ? "22px" : "5px",
-                            height: "3px",
-                            borderRadius: "999px",
-                            background: i === current
-                              ? "linear-gradient(90deg,#6A2C91,#A62681)"
-                              : "rgba(255,255,255,0.1)",
-                          }}
-                        />
-                      ))}
-                    </div>
-                    <div className="flex-1 ml-5 h-[1px] bg-white/[0.04] overflow-hidden rounded-full">
-                      <div
-                        key={current}
-                        className="h-full bg-gradient-to-r from-[#6A2C91] to-[#A62681]"
-                        style={{
-                          animation: isHovered ? "none" : "hero-progress 4s linear forwards",
-                          width: isHovered ? `${((current + 1) / images.length) * 100}%` : undefined,
-                        }}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <style>{`
-                @keyframes hero-progress {
-                  from { width: 0% }
-                  to   { width: 100% }
-                }
-              `}</style>
-              </div>
-            )}{/* end img && */}
-          </div>
-
         </div>
+      </div>
+
+      {/* ── Auto-scrolling, draggable project strip. Visible from the first paint (it holds the LCP photo). ── */}
+      <div className="relative z-10">
+        <ProjectStrip images={images} />
       </div>
     </section>
   );

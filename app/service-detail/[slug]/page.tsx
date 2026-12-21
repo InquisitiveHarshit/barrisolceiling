@@ -178,7 +178,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
               letterSpacing: "4px",
               textTransform: "uppercase",
               marginBottom: 14,
-              fontFamily: "Montserrat,sans-serif",
+              fontFamily: "Georgia, serif",
             }}
           >
             Berrisol & Illusion · Our Services
@@ -192,7 +192,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                 gap: 6,
                 fontSize: 10,
                 color: "#f0abda",
-                fontFamily: "Montserrat,sans-serif",
+                fontFamily: "Georgia, serif",
                 textTransform: "uppercase",
                 letterSpacing: "0.12em",
                 fontWeight: 600,
@@ -213,7 +213,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
               lineHeight: 1.15,
               maxWidth: 720,
               margin: "0 0 18px",
-              fontFamily: "Playfair Display,serif",
+              fontFamily: "Georgia, serif",
               letterSpacing: "-0.01em",
             }}
           >
@@ -226,7 +226,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
             style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16, marginBottom: 28 }}
           >
             {(service?.publishedAt || service?.createdAt) && (
-              <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "rgba(255,255,255,0.55)", fontFamily: "Montserrat,sans-serif" }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "rgba(255,255,255,0.55)", fontFamily: "Georgia, serif" }}>
                 <Calendar size={11} />
                 {formatDate(service.publishedAt || service.createdAt)}
               </span>
@@ -234,7 +234,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
             {service?.author && (
               <>
                 <span style={{ width: 1, height: 12, background: "rgba(255,255,255,0.2)" }} />
-                <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "rgba(255,255,255,0.55)", fontFamily: "Montserrat,sans-serif" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "rgba(255,255,255,0.55)", fontFamily: "Georgia, serif" }}>
                   <User size={11} />
                   {service.author}
                 </span>
@@ -250,7 +250,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
               gap: 8,
               fontSize: 11,
               color: "rgba(255,255,255,0.35)",
-              fontFamily: "Montserrat,sans-serif",
+              fontFamily: "Georgia, serif",
             }}
           >
             <Link href="/" style={{ color: "rgba(255,255,255,0.35)", textDecoration: "none" }}>
@@ -287,7 +287,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
               border: "2px solid #A3338E",
               cursor: "pointer",
               whiteSpace: "nowrap",
-              fontFamily: "Montserrat,sans-serif",
+              fontFamily: "Georgia, serif",
               textTransform: "uppercase",
               letterSpacing: "0.08em",
               boxShadow: "4px 4px 0px rgba(163,51,142,0.4)",
@@ -321,7 +321,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                   alignItems: "center",
                   gap: 6,
                   fontSize: 12,
-                  fontFamily: "Montserrat,sans-serif",
+                  fontFamily: "Georgia, serif",
                   fontWeight: 600,
                   color: "#8E94A0",
                   textDecoration: "none",
@@ -379,7 +379,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                       color: "#A3338E",
                       marginBottom: 24,
                       lineHeight: 1.7,
-                      fontFamily: "Montserrat,sans-serif",
+                      fontFamily: "Georgia, serif",
                       borderLeft: "3px solid #A3338E",
                       paddingLeft: 16,
                     }}
@@ -399,7 +399,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                   <p
                     style={{
                       color: "#8E94A0",
-                      fontFamily: "Montserrat,sans-serif",
+                      fontFamily: "Georgia, serif",
                       fontSize: 14,
                     }}
                   >
@@ -432,7 +432,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                           padding: "4px 12px",
                           letterSpacing: "0.08em",
                           textTransform: "uppercase",
-                          fontFamily: "Montserrat,sans-serif",
+                          fontFamily: "Georgia, serif",
                         }}
                       >
                         {tag}
@@ -470,7 +470,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                       fontWeight: 800,
                       color: "#E2E2E6",
                       margin: 0,
-                      fontFamily: "Montserrat,sans-serif",
+                      fontFamily: "Georgia, serif",
                       textTransform: "uppercase",
                       letterSpacing: "0.1em",
                     }}
@@ -500,7 +500,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                             color: "#C8C8CC",
                             fontSize: 13,
                             fontWeight: 500,
-                            fontFamily: "Montserrat,sans-serif",
+                            fontFamily: "Georgia, serif",
                           }}
                         >
                           <CheckCircle size={14} color="#A3338E" style={{ flexShrink: 0 }} />
@@ -532,7 +532,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                     fontWeight: 700,
                     fontSize: 17,
                     margin: "0 0 6px",
-                    fontFamily: "Playfair Display,serif",
+                    fontFamily: "Georgia, serif",
                     lineHeight: 1.3,
                   }}
                 >
@@ -544,7 +544,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                     fontSize: 12,
                     margin: "0 0 20px",
                     lineHeight: 1.65,
-                    fontFamily: "Montserrat,sans-serif",
+                    fontFamily: "Georgia, serif",
                   }}
                 >
                   Our experts will visit your space and design the perfect ceiling solution.
@@ -562,7 +562,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                     cursor: "pointer",
                     letterSpacing: "0.08em",
                     textTransform: "uppercase",
-                    fontFamily: "Montserrat,sans-serif",
+                    fontFamily: "Georgia, serif",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",

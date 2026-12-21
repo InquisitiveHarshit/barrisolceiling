@@ -22,7 +22,7 @@ export default function LandingNav() {
           <div className="flex flex-col">
             <span
               className="text-lg sm:text-xl tracking-[0.16em] text-gray-900 font-semibold uppercase leading-tight group-hover:text-[#A82F9D] transition-colors"
-              style={{ fontFamily: "Cinzel, serif" }}
+              style={{ fontFamily: "Georgia, serif" }}
             >
               Berrisol
             </span>

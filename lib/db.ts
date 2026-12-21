@@ -27,6 +27,13 @@ async function connectDB() {
   if (!cached.promise) {
     const opts = {
       bufferCommands: false,
+      // Fail fast instead of hanging for the 30s default. A hung DB call
+      // makes the page time out for Googlebot and shows up as a failed crawl.
+      serverSelectionTimeoutMS: 8000,
+      connectTimeoutMS: 8000,
+      socketTimeoutMS: 20000,
+      // Shared hosting has tight process/connection limits; keep the pool small.
+      maxPoolSize: 5,
     };
 
     cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongoose) => {

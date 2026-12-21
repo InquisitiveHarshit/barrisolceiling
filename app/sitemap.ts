@@ -72,7 +72,17 @@ const STATIC_PAGES: MetadataRoute.Sitemap = [
   },
 ];
 
+// Googlebot re-fetches the sitemap often. Cache the generated result in memory
+// so repeat requests don't run 3 DB queries each time, and so a brief DB
+// outage serves the last good copy instead of a stripped-down static list.
+const SITEMAP_TTL_MS = 10 * 60 * 1000;
+let sitemapCache: { at: number; data: MetadataRoute.Sitemap } | null = null;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if (sitemapCache && Date.now() - sitemapCache.at < SITEMAP_TTL_MS) {
+    return sitemapCache.data;
+  }
+
   try {
     await connectDB();
 
@@ -130,11 +140,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         };
       });
 
-    return [...staticUrls, ...serviceUrls, ...blogUrls];
+    const data = [...staticUrls, ...serviceUrls, ...blogUrls];
+    sitemapCache = { at: Date.now(), data };
+    return data;
   } catch (error) {
     console.error("Error generating dynamic sitemap:", error);
-    // In case DB is temporarily unreachable, fallback to static pages without breaking sitemap.xml
-    return STATIC_PAGES;
+    // DB temporarily unreachable: prefer the last good sitemap, otherwise
+    // fall back to static pages so sitemap.xml never breaks.
+    return sitemapCache?.data ?? STATIC_PAGES;
   }
 }
 

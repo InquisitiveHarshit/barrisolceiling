@@ -56,7 +56,7 @@ export default function Footer() {
               </div>
               <span
                 className="text-base text-white uppercase tracking-widest"
-                style={{ fontFamily: "Cinzel, serif" }}
+                style={{ fontFamily: "Georgia, serif" }}
               >
                 Berrisol &amp; Illusion Decors
               </span>
@@ -166,6 +166,19 @@ export default function Footer() {
             <span className="hidden sm:inline">•</span>
             <span>DIN 4102-B1 Fire Certified</span>
           </div>
+        </div>
+
+        {/* Credit */}
+        <div className="pt-4 text-center font-mono text-[11px] text-[#8E94A0]">
+          Designed &amp; Developed by{" "}
+          <a
+            href="https://www.inquisitivedigital.com/"
+            target="_blank"
+            rel="noopener"
+            className="font-semibold text-[#FACC15] hover:text-[#FDE047] transition-colors underline-offset-4 hover:underline"
+          >
+            Inquisitive Digital
+          </a>
         </div>
       </div>
     </footer>

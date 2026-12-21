@@ -163,6 +163,19 @@ export default function LandingFooter() {
             <span>DIN 4102-B1 Fire Certified</span>
           </div>
         </div>
+
+        {/* Credit */}
+        <div className="pt-4 text-center font-mono text-[11px] text-gray-400">
+          Designed &amp; Developed by{" "}
+          <a
+            href="https://www.inquisitivedigital.com/"
+            target="_blank"
+            rel="noopener"
+            className="font-semibold text-[#CA8A04] hover:text-[#A16207] transition-colors underline-offset-4 hover:underline"
+          >
+            Inquisitive Digital
+          </a>
+        </div>
       </div>
     </footer>
   );

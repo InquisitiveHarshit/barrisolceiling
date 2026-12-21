@@ -21,9 +21,9 @@ interface GalleryProps {
 
 const FALLBACK: GalleryImage[] = [
   { _id: "f1", url: "/heroimage.webp", title: "Translucent Ceiling", location: "Gurugram, India" },
-  { _id: "f2", url: "/hero-stretch-ceiling.jpg", title: "Printed Stretch Ceiling", location: "Delhi, India" },
+  { _id: "f2", url: "/hero-stretch-ceiling.webp", title: "Printed Stretch Ceiling", location: "Delhi, India" },
   { _id: "f3", url: "/heroimage.webp", title: "Glossy Finish", location: "Noida, India" },
-  { _id: "f4", url: "/hero-stretch-ceiling.jpg", title: "3D Design", location: "Faridabad, India" },
+  { _id: "f4", url: "/hero-stretch-ceiling.webp", title: "3D Design", location: "Faridabad, India" },
 ];
 
 export default function Gallery({ showViewAll = true, initialImages }: GalleryProps) {

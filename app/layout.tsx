@@ -1,25 +1,9 @@
 import type { Metadata } from "next";
-import { Montserrat, Playfair_Display, Geist } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import ActivityTracker from "@/components/ActivityTracker";
-
-const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
-
-const montserrat = Montserrat({
-  subsets: ["latin"],
-  variable: "--font-montserrat",
-  display: "swap",
-});
-
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  variable: "--font-playfair",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://barrisolceiling.com"),
@@ -51,7 +35,7 @@ const organizationSchema = {
         width: 200,
         height: 60,
       },
-      image: "https://barrisolceiling.com/hero-stretch-ceiling.jpg",
+      image: "https://barrisolceiling.com/hero-stretch-ceiling.webp",
       description:
         "Premium stretch ceiling solutions for residential, commercial, and institutional spaces. Specialists in PVC and fabric stretch ceilings with LED lighting, 3D designs, printed and acoustic systems.",
       telephone: "+919540593079",
@@ -103,7 +87,7 @@ const organizationSchema = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={cn("dark", "font-sans", geist.variable)}>
+    <html lang="en" suppressHydrationWarning className={cn("dark", "font-sans")}>
       <head>
         <meta name="google-site-verification" content="k1vOl6gSCn1EBAG3SE7CLN1l9xE3NPMwEsXMNvUorXo" />
         {/* AI-readable site summary — lets Claude, ChatGPT, Perplexity etc. find content */}
@@ -121,7 +105,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body
         suppressHydrationWarning
-        className={`${montserrat.variable} ${playfair.variable} font-body-md text-body-md antialiased overflow-x-hidden selection:bg-brand-vibrancy selection:text-luminary-white min-h-full flex flex-col`}
+        className={`font-body-md text-body-md antialiased overflow-x-hidden selection:bg-brand-vibrancy selection:text-luminary-white min-h-full flex flex-col`}
       >
         {/* ── Google Analytics 4 (GA4) + Google Ads ── */}
         <Script

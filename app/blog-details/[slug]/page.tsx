@@ -167,7 +167,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
               letterSpacing: "4px",
               textTransform: "uppercase",
               marginBottom: 16,
-              fontFamily: "Montserrat,sans-serif",
+              fontFamily: "Georgia, serif",
             }}
           >
             {blog?.category ? `Berrisol · ${blog.category}` : "Berrisol · Insights"}
@@ -181,7 +181,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
               lineHeight: 1.15,
               maxWidth: 720,
               margin: "0 0 24px",
-              fontFamily: "Playfair Display,serif",
+              fontFamily: "Georgia, serif",
               letterSpacing: "-0.01em",
             }}
           >
@@ -192,7 +192,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
             style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16, marginBottom: 28 }}
           >
             {(blog?.publishedAt || blog?.createdAt) && (
-              <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "rgba(255,255,255,0.55)", fontFamily: "Montserrat,sans-serif" }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "rgba(255,255,255,0.55)", fontFamily: "Georgia, serif" }}>
                 <Calendar size={11} />
                 {formatDate(blog.publishedAt || blog.createdAt)}
               </span>
@@ -200,7 +200,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
             {blog?.author && (
               <>
                 <span style={{ width: 1, height: 12, background: "rgba(255,255,255,0.2)" }} />
-                <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "rgba(255,255,255,0.55)", fontFamily: "Montserrat,sans-serif" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "rgba(255,255,255,0.55)", fontFamily: "Georgia, serif" }}>
                   <User size={11} />
                   {blog.author}
                 </span>
@@ -215,7 +215,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
                 style={{
                   fontSize: 10,
                   color: "#f0abda",
-                  fontFamily: "Montserrat,sans-serif",
+                  fontFamily: "Georgia, serif",
                   textTransform: "uppercase",
                   letterSpacing: "0.12em",
                   fontWeight: 600,
@@ -231,7 +231,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
           </div>
 
           <div
-            style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, color: "rgba(255,255,255,0.35)", fontFamily: "Montserrat,sans-serif" }}
+            style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, color: "rgba(255,255,255,0.35)", fontFamily: "Georgia, serif" }}
           >
             <Link href="/" style={{ color: "rgba(255,255,255,0.35)", textDecoration: "none" }}>Home</Link>
             <span style={{ opacity: 0.4 }}>/</span>
@@ -263,7 +263,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
               border: "2px solid #A3338E",
               cursor: "pointer",
               whiteSpace: "nowrap",
-              fontFamily: "Montserrat,sans-serif",
+              fontFamily: "Georgia, serif",
               textTransform: "uppercase",
               letterSpacing: "0.08em",
               boxShadow: "4px 4px 0px rgba(163,51,142,0.4)",
@@ -294,7 +294,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
                   alignItems: "center",
                   gap: 6,
                   fontSize: 12,
-                  fontFamily: "Montserrat,sans-serif",
+                  fontFamily: "Georgia, serif",
                   fontWeight: 600,
                   color: "#8E94A0",
                   textDecoration: "none",
@@ -372,7 +372,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
                       fontWeight: 800,
                       color: "#E2E2E6",
                       margin: 0,
-                      fontFamily: "Montserrat,sans-serif",
+                      fontFamily: "Georgia, serif",
                       textTransform: "uppercase",
                       letterSpacing: "0.1em",
                     }}
@@ -426,12 +426,12 @@ export default async function BlogDetailPage({ params }: PageProps) {
                               WebkitLineClamp: 2,
                               WebkitBoxOrient: "vertical" as const,
                               overflow: "hidden",
-                              fontFamily: "Montserrat,sans-serif",
+                              fontFamily: "Georgia, serif",
                             }}
                           >
                             {item.title}
                           </p>
-                          <span style={{ fontSize: 10, color: "#5E6472", fontFamily: "Montserrat,sans-serif", letterSpacing: "0.03em" }}>
+                          <span style={{ fontSize: 10, color: "#5E6472", fontFamily: "Georgia, serif", letterSpacing: "0.03em" }}>
                             {formatDate(item.createdAt)}
                           </span>
                         </div>
@@ -459,7 +459,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
                     fontWeight: 700,
                     fontSize: 17,
                     margin: "0 0 6px",
-                    fontFamily: "Playfair Display,serif",
+                    fontFamily: "Georgia, serif",
                     lineHeight: 1.3,
                   }}
                 >
@@ -471,7 +471,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
                     fontSize: 12,
                     margin: "0 0 20px",
                     lineHeight: 1.65,
-                    fontFamily: "Montserrat,sans-serif",
+                    fontFamily: "Georgia, serif",
                   }}
                 >
                   Free site visit · Custom quote · Expert installation.
@@ -489,7 +489,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
                     cursor: "pointer",
                     letterSpacing: "0.08em",
                     textTransform: "uppercase",
-                    fontFamily: "Montserrat,sans-serif",
+                    fontFamily: "Georgia, serif",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
